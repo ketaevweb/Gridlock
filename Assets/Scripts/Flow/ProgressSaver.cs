@@ -18,7 +18,7 @@ namespace Gridlock.Flow
 
         public static ProgressSaver Instance { get; private set; }
 
-        private const int TotalLevels = 15;
+        private const int TotalLevels = 100;
         private bool _dirty;
         private int _cachedUnlockedLevels;
         private bool _cacheValid;

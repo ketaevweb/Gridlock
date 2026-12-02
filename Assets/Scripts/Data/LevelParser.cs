@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Gridlock.Core;
 
 namespace Gridlock.Data
@@ -33,7 +34,9 @@ namespace Gridlock.Data
                 throw new ArgumentException("Level text cannot be null or empty.");
 
             // Поддерживает \n, \r\n и \r — любые разделители строк
-            var lines = levelText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var lines = levelText.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                                 .Select(l => l.Trim())
+                                 .ToArray();
 
             if (lines.Length != DefaultSize)
                 throw new ArgumentException(

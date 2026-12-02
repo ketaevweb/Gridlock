@@ -12,8 +12,18 @@ namespace Gridlock.Flow
         public static GameManager Instance { get; private set; }
 
         [Header("Scene Names")]
-        public string menuSceneName = "Menu";
-        public string gameSceneName = "Game";
+        public string menuSceneName = SceneNames.MainMenu;
+        public string gameSceneName = SceneNames.Game;
+
+        /// <summary>
+        /// Текущие данные загруженного уровня.
+        /// </summary>
+        public Data.LevelData CurrentLevelData { get; set; }
+
+        /// <summary>
+        /// Текущий номер уровня.
+        /// </summary>
+        public int CurrentLevelId => CurrentLevelData?.levelId ?? ProgressSaver.Instance.SelectedLevel;
 
         private void Awake()
         {
@@ -31,11 +41,37 @@ namespace Gridlock.Flow
         /// </summary>
         public void LoadGame(int levelId)
         {
-            // Сохраняем выбранный уровень
             ProgressSaver.Instance.UnlockLevel(levelId);
             ProgressSaver.Instance.SelectedLevel = levelId;
 
-            SceneManager.LoadScene(gameSceneName);
+            Data.LevelData levelData = FindLevelById(levelId);
+            if (levelData != null)
+            {
+                CurrentLevelData = levelData;
+                Gridlock.Flow.SceneManager.Instance.LoadScene(gameSceneName);
+            }
+            else
+            {
+                Debug.LogWarning($"Level {levelId} not found!");
+            }
+        }
+
+        /// <summary>
+        /// Загрузка уровня по LevelData.
+        /// </summary>
+        public void LoadGame(Data.LevelData levelData)
+        {
+            if (levelData == null)
+            {
+                Debug.LogError("LevelData is null!");
+                return;
+            }
+
+            ProgressSaver.Instance.UnlockLevel(levelData.levelId);
+            ProgressSaver.Instance.SelectedLevel = levelData.levelId;
+            CurrentLevelData = levelData;
+
+            Gridlock.Flow.SceneManager.Instance.LoadScene(gameSceneName);
         }
 
         /// <summary>
@@ -44,7 +80,8 @@ namespace Gridlock.Flow
         public void ReturnToMenu()
         {
             ProgressSaver.Instance.Flush();
-            SceneManager.LoadScene(menuSceneName);
+            CurrentLevelData = null;
+            Gridlock.Flow.SceneManager.Instance.LoadScene(menuSceneName);
         }
 
         /// <summary>
@@ -61,6 +98,37 @@ namespace Gridlock.Flow
             {
                 ReturnToMenu();
             }
+        }
+
+        /// <summary>
+        /// Получение количества всех доступных уровней.
+        /// </summary>
+        public int GetAllLevelsCount()
+        {
+#if UNITY_EDITOR
+            var guids = UnityEditor.AssetDatabase.FindAssets("t:LevelData");
+            return guids.Length;
+#else
+            return 0;
+#endif
+        }
+
+        /// <summary>
+        /// Поиск уровня по ID.
+        /// </summary>
+        private Data.LevelData FindLevelById(int levelId)
+        {
+#if UNITY_EDITOR
+            var guids = UnityEditor.AssetDatabase.FindAssets("t:LevelData");
+            foreach (var guid in guids)
+            {
+                string path = UnityEditor.AssetDatabase.GUIDToAssetPath(guid);
+                var level = UnityEditor.AssetDatabase.LoadAssetAtPath<Data.LevelData>(path);
+                if (level != null && level.levelId == levelId)
+                    return level;
+            }
+#endif
+            return null;
         }
     }
 }
